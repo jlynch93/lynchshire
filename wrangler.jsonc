@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lynchshire",
+  "compatibility_date": "2026-12-01",
+  // Static-assets-only Worker: everything in ./public is served from Cloudflare's edge.
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  },
+  // Attach the apex domain and www. The zone lynchshire.com must be on your Cloudflare account.
+  "routes": [
+    { "pattern": "lynchshire.com", "custom_domain": true },
+    { "pattern": "www.lynchshire.com", "custom_domain": true }
+  ],
+  "workers_dev": true
+}

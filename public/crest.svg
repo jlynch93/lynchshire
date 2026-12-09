@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 190">
+  <path d="M80 6 L150 26 V92 C150 140 118 168 80 184 C42 168 10 140 10 92 V26 Z" fill="#1f3a2e" stroke="#c99a3d" stroke-width="5"/>
+  <path d="M80 20 L137 36 V92 C137 131 111 155 80 169 C49 155 23 131 23 92 V36 Z" fill="none" stroke="#c99a3d" stroke-width="1.5" opacity=".6"/>
+  <path d="M23 112 C40 104 56 120 80 112 C104 104 120 120 137 112" fill="none" stroke="#b5292e" stroke-width="5" stroke-linecap="round"/>
+  <text x="80" y="98" text-anchor="middle" font-family="Georgia, serif" font-size="72" font-weight="700" fill="#faf6ee">L</text>
+  <circle cx="80" cy="140" r="7" fill="#c99a3d"/>
+</svg>

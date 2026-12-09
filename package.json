@@ -1,0 +1,13 @@
+{
+  "name": "lynchshire",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Landing page for the Lynch family of Columbus, Ohio — lynchshire.com",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

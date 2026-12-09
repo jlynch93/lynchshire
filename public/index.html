@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lynchshire · The Lynch Family of Columbus, Ohio</title>
+  <meta name="description" content="Lynchshire — home on the web for the Lynch family of Columbus, Ohio.">
+  <meta property="og:title" content="Lynchshire">
+  <meta property="og:description" content="Home on the web for the Lynch family of Columbus, Ohio.">
+  <meta property="og:url" content="https://lynchshire.com">
+  <meta name="theme-color" content="#1f3a2e">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="/">
+      <img src="/favicon.svg" alt="" width="28" height="28">
+      <span>Lynchshire</span>
+    </a>
+    <nav>
+      <a href="#family">The Family</a>
+      <a href="#columbus">Columbus</a>
+      <a href="#hello">Say Hello</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img class="crest" src="/crest.svg" alt="The Lynchshire crest" width="160" height="190">
+      <p class="eyebrow">Est. in Columbus, Ohio</p>
+      <h1>Welcome to <em>Lynchshire</em></h1>
+      <p class="lede">A little corner of the internet for the Lynch family — where we live, what we love, and how to find us.</p>
+      <a class="button" href="#family">Meet the family</a>
+    </section>
+
+    <section id="family" class="section">
+      <h2>The Family</h2>
+      <p class="section-intro">The people who make Lynchshire home.</p>
+      <!-- Edit these cards: one per family member (or pet!). -->
+      <div class="cards">
+        <article class="card">
+          <div class="avatar">J</div>
+          <h3>Family Member</h3>
+          <p>A sentence or two about who they are and what they love.</p>
+        </article>
+        <article class="card">
+          <div class="avatar">L</div>
+          <h3>Family Member</h3>
+          <p>A sentence or two about who they are and what they love.</p>
+        </article>
+        <article class="card">
+          <div class="avatar">♥</div>
+          <h3>Family Member</h3>
+          <p>A sentence or two about who they are and what they love.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="columbus" class="section band">
+      <h2>Home in Columbus</h2>
+      <p class="section-intro">The Arch City, the capital of the Buckeye State, and our home base.</p>
+      <ul class="facts">
+        <li><span>🌰</span><strong>Buckeye country</strong>Scarlet and gray every fall Saturday.</li>
+        <li><span>🌉</span><strong>Along the Scioto</strong>Riverfront walks on the Scioto Mile.</li>
+        <li><span>🎨</span><strong>Short North</strong>Galleries, food and the famous arches.</li>
+        <li><span>🌳</span><strong>Metro Parks</strong>Trails and green space all around town.</li>
+      </ul>
+    </section>
+
+    <section id="hello" class="section">
+      <h2>Say Hello</h2>
+      <p class="section-intro">Friends and family — we'd love to hear from you.</p>
+      <!-- Swap in a real address, e.g. mailto:hello@lynchshire.com (Cloudflare Email Routing can forward it). -->
+      <a class="button" href="mailto:hello@lynchshire.com">hello@lynchshire.com</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© <span id="year">2026</span> The Lynch Family · Columbus, Ohio</p>
+  </footer>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
