@@ -23,6 +23,7 @@
     </a>
     <nav>
       <a href="#family">The Family</a>
+      <a href="#gallery">Gallery</a>
       <a href="#columbus">Columbus</a>
       <a href="#hello">Say Hello</a>
     </nav>
@@ -31,33 +32,26 @@
   <main>
     <section class="hero">
       <img class="crest" src="/crest.svg" alt="The Lynchshire crest" width="160" height="190">
-      <p class="eyebrow">Est. in Columbus, Ohio</p>
+      <p class="eyebrow" data-setting="tagline">Est. in Columbus, Ohio</p>
       <h1>Welcome to <em>Lynchshire</em></h1>
-      <p class="lede">A little corner of the internet for the Lynch family — where we live, what we love, and how to find us.</p>
+      <p class="lede" data-setting="intro">A little corner of the internet for the Lynch family — where we live, what we love, and how to find us.</p>
       <a class="button" href="#family">Meet the family</a>
     </section>
 
     <section id="family" class="section">
       <h2>The Family</h2>
-      <p class="section-intro">The people who make Lynchshire home.</p>
-      <!-- Edit these cards: one per family member (or pet!). -->
-      <div class="cards">
-        <article class="card">
-          <div class="avatar">J</div>
-          <h3>Family Member</h3>
-          <p>A sentence or two about who they are and what they love.</p>
-        </article>
-        <article class="card">
-          <div class="avatar">L</div>
-          <h3>Family Member</h3>
-          <p>A sentence or two about who they are and what they love.</p>
-        </article>
-        <article class="card">
-          <div class="avatar">♥</div>
-          <h3>Family Member</h3>
-          <p>A sentence or two about who they are and what they love.</p>
-        </article>
-      </div>
+      <p class="section-intro" data-setting="family_intro">The people who make Lynchshire home.</p>
+      <!-- Filled from the CMS (/admin → Family members). -->
+      <div class="cards" id="family-cards"></div>
+      <p class="empty" id="family-empty" hidden>Family introductions are coming soon.</p>
+    </section>
+
+    <section id="gallery" class="section gallery-section">
+      <h2>Gallery</h2>
+      <p class="section-intro" data-setting="gallery_intro">A few of our favorite moments.</p>
+      <!-- Filled from the CMS (/admin → Photo gallery). -->
+      <div class="gallery" id="gallery-grid"></div>
+      <p class="empty" id="gallery-empty" hidden>Photos are coming soon.</p>
     </section>
 
     <section id="columbus" class="section band">
@@ -74,14 +68,23 @@
     <section id="hello" class="section">
       <h2>Say Hello</h2>
       <p class="section-intro">Friends and family — we'd love to hear from you.</p>
-      <!-- Swap in a real address, e.g. mailto:hello@lynchshire.com (Cloudflare Email Routing can forward it). -->
-      <a class="button" href="mailto:hello@lynchshire.com">hello@lynchshire.com</a>
+      <a class="button" id="contact-link" href="mailto:hello@lynchshire.com">hello@lynchshire.com</a>
     </section>
   </main>
 
   <footer class="footer">
     <p>© <span id="year">2026</span> The Lynch Family · Columbus, Ohio</p>
   </footer>
-  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
+    <button class="lb-close" type="button" aria-label="Close">×</button>
+    <button class="lb-nav lb-prev" type="button" aria-label="Previous photo">‹</button>
+    <figure>
+      <img id="lb-img" alt="">
+      <figcaption id="lb-caption"></figcaption>
+    </figure>
+    <button class="lb-nav lb-next" type="button" aria-label="Next photo">›</button>
+  </dialog>
+
+  <script src="/site.js" defer></script>
 </body>
 </html>

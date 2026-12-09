@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Lynchshire Editor</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <!-- ============ Sign in ============ -->
+  <main id="login-view" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <img src="/crest.svg" alt="" width="72" height="86">
+      <h1>Lynchshire Editor</h1>
+      <p class="help">Sign in to change the family details, photos and text on <strong>lynchshire.com</strong>. Changes go live as soon as you save.</p>
+      <label for="password">Editor password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p class="help small">This is the password set with <code>npx wrangler secret put ADMIN_PASSWORD</code>. You'll stay signed in on this device for 30 days.</p>
+      <p class="error" id="login-error" role="alert" hidden></p>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+  </main>
+
+  <!-- ============ Editor ============ -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div class="brand"><img src="/favicon.svg" alt="" width="26" height="26"> Lynchshire Editor</div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="family" aria-selected="true">Family members</button>
+        <button role="tab" data-tab="gallery" aria-selected="false">Photo gallery</button>
+        <button role="tab" data-tab="text" aria-selected="false">Site text</button>
+      </nav>
+      <div class="top-actions">
+        <a class="btn ghost" href="/" target="_blank" rel="noopener">View site ↗</a>
+        <button class="btn ghost" id="logout">Sign out</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ---- Family members ---- -->
+      <section id="tab-family" class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Family members</h2>
+            <p class="help">Each person (or pet!) gets a card in <strong>The Family</strong> section of the home page. Cards appear in the order shown here — use ↑ and ↓ to rearrange. Each card saves on its own.</p>
+          </div>
+          <button class="btn primary" id="add-member">+ Add a family member</button>
+        </div>
+        <div id="member-list" class="stack"></div>
+        <p class="empty" id="member-empty" hidden>No family members yet. Click <strong>+ Add a family member</strong> to create the first card.</p>
+      </section>
+
+      <!-- ---- Gallery ---- -->
+      <section id="tab-gallery" class="panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Photo gallery</h2>
+            <p class="help">Photos appear in the <strong>Gallery</strong> section of the home page in the order shown here. Visitors can click any photo to see it full size.</p>
+          </div>
+        </div>
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          <strong>Drop photos here or click to choose</strong>
+          <span class="help small">JPEG, PNG or WebP. You can pick several at once. Large photos are shrunk automatically (to 2000&nbsp;px on the long side) before upload, so the site stays fast. iPhone HEIC photos: export or share them as JPEG first.</span>
+        </label>
+        <div id="upload-status" class="upload-status"></div>
+        <div id="photo-list" class="photo-grid"></div>
+        <p class="empty" id="photo-empty" hidden>No photos yet. Add some above.</p>
+      </section>
+
+      <!-- ---- Site text ---- -->
+      <section id="tab-text" class="panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Site text</h2>
+            <p class="help">The short pieces of writing around the home page. Leave a box empty to use the original wording.</p>
+          </div>
+        </div>
+        <form id="settings-form" class="card form">
+          <div class="field">
+            <label for="s-tagline">Tagline above the title</label>
+            <p class="help">Small red capital letters right above “Welcome to Lynchshire”. Example: <em>Est. in Columbus, Ohio</em></p>
+            <input id="s-tagline" name="tagline" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="s-intro">Welcome message</label>
+            <p class="help">The sentence under the big title — the first thing visitors read. One or two sentences works best.</p>
+            <textarea id="s-intro" name="intro" maxlength="300" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="s-family_intro">Family section subtitle</label>
+            <p class="help">Shown under the “The Family” heading.</p>
+            <input id="s-family_intro" name="family_intro" maxlength="200">
+          </div>
+          <div class="field">
+            <label for="s-gallery_intro">Gallery section subtitle</label>
+            <p class="help">Shown under the “Gallery” heading.</p>
+            <input id="s-gallery_intro" name="gallery_intro" maxlength="200">
+          </div>
+          <div class="field">
+            <label for="s-contact_email">Contact email</label>
+            <p class="help">The address on the “Say Hello” button. It must actually receive mail — for an @lynchshire.com address, turn on Cloudflare Email Routing to forward it to your inbox.</p>
+            <input id="s-contact_email" name="contact_email" type="email" maxlength="120">
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" type="submit">Save site text</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Template for one family member card -->
+  <template id="member-template">
+    <form class="card member">
+      <div class="member-photo">
+        <div class="avatar-preview"></div>
+        <label class="btn small">
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-photo-input>
+          <span data-photo-label>Add photo</span>
+        </label>
+        <button type="button" class="btn small ghost danger-text" data-remove-photo hidden>Remove photo</button>
+        <p class="help small">A clear photo of their face. It's cropped to a circle from the center.</p>
+      </div>
+      <div class="member-fields">
+        <div class="field">
+          <label>Name <span class="req">required</span></label>
+          <p class="help">How they're known to friends and family. First names keep things private.</p>
+          <input name="name" maxlength="60" required>
+        </div>
+        <div class="field">
+          <label>Role or title <span class="opt">optional</span></label>
+          <p class="help">A short label under the name, like <em>Dad</em>, <em>Big Sister</em> or <em>Chief Treat Officer</em>.</p>
+          <input name="role" maxlength="60">
+        </div>
+        <div class="field">
+          <label>About them <span class="opt">optional</span></label>
+          <p class="help">One to three sentences: what they love, what they do, a fun fact.</p>
+          <textarea name="bio" maxlength="400" rows="3"></textarea>
+        </div>
+        <div class="member-actions">
+          <button type="submit" class="btn primary">Save</button>
+          <span class="saved-note" aria-live="polite"></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn small ghost" data-move="-1" title="Move earlier on the page">↑</button>
+          <button type="button" class="btn small ghost" data-move="1" title="Move later on the page">↓</button>
+          <button type="button" class="btn small ghost danger-text" data-delete>Delete</button>
+        </div>
+      </div>
+    </form>
+  </template>
+
+  <!-- Template for one gallery photo -->
+  <template id="photo-template">
+    <div class="card photo">
+      <img alt="">
+      <div class="field">
+        <label>Caption <span class="opt">optional</span></label>
+        <input name="caption" maxlength="200" placeholder="e.g. Summer at Alum Creek, 2025">
+        <p class="help small">Shown on the photo and in the full-size view. Saves when you click away.</p>
+      </div>
+      <div class="photo-actions">
+        <button type="button" class="btn small ghost" data-move="-1" title="Move earlier">←</button>
+        <button type="button" class="btn small ghost" data-move="1" title="Move later">→</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn small ghost danger-text" data-delete>Delete</button>
+      </div>
+    </div>
+  </template>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/admin/admin.js" defer></script>
+</body>
+</html>

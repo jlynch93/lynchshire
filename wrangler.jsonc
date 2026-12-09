@@ -1,16 +1,30 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lynchshire",
+  "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  // Static-assets-only Worker: everything in ./public is served from Cloudflare's edge.
+  // Static files in ./public are served directly; /api/* and /media/* run the Worker.
   "assets": {
     "directory": "./public",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/media/*"]
   },
-  // Attach the apex domain and www. The zone lynchshire.com must be on your Cloudflare account.
+  // Site text, family members and photo list.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lynchshire-db",
+      "database_id": "e310cf18-2393-47f7-bc42-5df25f66d275",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Uploaded photo files.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lynchshire-media" }],
   "routes": [
     { "pattern": "lynchshire.com", "custom_domain": true },
     { "pattern": "www.lynchshire.com", "custom_domain": true }
   ],
-  "workers_dev": true
+  "workers_dev": true,
+  "observability": { "enabled": true }
 }
