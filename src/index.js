@@ -25,6 +25,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    // ---- Security: enforce HTTPS ----
+    if (request.headers.get("x-forwarded-proto") !== "https") {
+      const httpsUrl = `https://${url.host}${url.pathname}${url.search}`;
+      return Response.redirect(httpsUrl, 301);
+    }
+
     try {
       if (path === "/api/content" && request.method === "GET") return json(await loadContent(env));
       if (path.startsWith("/media/") && request.method === "GET") return serveMedia(env, path.slice(7));
@@ -123,10 +130,30 @@ async function handleAdmin(request, env, route) {
   throw new UserError("Not found.", 404);
 }
 
+// ---- Security: simple in‑memory rate limiting for login attempts ----
+const loginAttempts = new Map(); // ip -> { count, firstAttempt }
+const MAX_ATTEMPTS = 5;
+const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+
 async function login(request, env) {
   if (!env.ADMIN_PASSWORD) {
     throw new UserError("No admin password has been set yet. Run: npx wrangler secret put ADMIN_PASSWORD", 503);
   }
+  const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "unknown";
+  const now = Date.now();
+  const record = loginAttempts.get(ip) || { count: 0, firstAttempt: now };
+  if (now - record.firstAttempt > WINDOW_MS) {
+    // reset window
+    record.count = 0;
+    record.firstAttempt = now;
+  }
+  if (record.count >= MAX_ATTEMPTS) {
+    // Too many attempts
+    throw new UserError("Too many login attempts. Please try again later.", 429);
+  }
+  record.count++;
+  loginAttempts.set(ip, record);
+
   const { password } = await readJson(request);
   const ok = typeof password === "string" && (await safeEqual(password, env.ADMIN_PASSWORD));
   if (!ok) {
@@ -179,30 +206,44 @@ function text(value, field, max, { required = false } = {}) {
   return v;
 }
 
-// --- settings
+// Simple sanitisation to prevent HTML injection
+function sanitize(str) {
+  return str.replace(/[&<>"']/g, (c) => {
+    switch (c) {
+      case "&": return "&amp;";
+      case "<": return "&lt;";
+      case ">": return "&gt;";
+      case '"': return "&quot;";
+      case "'": return "&#39;";
+    }
+  });
+}
+
+// --- settings ---
 
 async function saveSettings(request, env) {
   const body = await readJson(request);
   const stmts = [];
   for (const [key, max] of Object.entries(SETTINGS)) {
     if (!(key in body)) continue;
-    const value = text(body[key], key.replace("_", " "), max);
+    let value = text(body[key], key.replace("_", " "), max);
     if (key === "contact_email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       throw new UserError("The contact email doesn't look like an email address.");
     }
+    value = sanitize(value);
     stmts.push(env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key, value));
   }
   if (stmts.length) await env.DB.batch(stmts);
   return json({ ok: true });
 }
 
-// --- members
+// --- members ---
 
 function memberFields(body) {
   return {
-    name: text(body.name, "Name", LIMITS.name, { required: true }),
-    role: text(body.role, "Role", LIMITS.role),
-    bio: text(body.bio, "About", LIMITS.bio),
+    name: sanitize(text(body.name, "Name", LIMITS.name, { required: true })),
+    role: sanitize(text(body.role, "Role", LIMITS.role)),
+    bio: sanitize(text(body.bio, "About", LIMITS.bio)),
   };
 }
 
@@ -249,7 +290,7 @@ async function removeMemberPhoto(env, id) {
   return json(await getMember(env, id));
 }
 
-// --- photos
+// --- photos ---
 
 async function storeImage(request, env, folder) {
   const type = (request.headers.get("content-type") || "").split(";")[0].trim();
@@ -266,7 +307,8 @@ async function storeImage(request, env, folder) {
 async function uploadPhoto(request, env, url) {
   const width = Number(url.searchParams.get("w")) || null;
   const height = Number(url.searchParams.get("h")) || null;
-  const caption = text(url.searchParams.get("caption") || "", "Caption", LIMITS.caption);
+  const rawCaption = url.searchParams.get("caption") || "";
+  const caption = sanitize(text(rawCaption, "Caption", LIMITS.caption));
   const key = await storeImage(request, env, "photos");
   const row = await env.DB.prepare(
     "INSERT INTO photos (photo_key, caption, width, height, sort) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM photos)) RETURNING id, photo_key, caption, width, height"
@@ -275,7 +317,8 @@ async function uploadPhoto(request, env, url) {
 }
 
 async function updatePhoto(request, env, id) {
-  const caption = text((await readJson(request)).caption, "Caption", LIMITS.caption);
+  const rawCaption = (await readJson(request)).caption;
+  const caption = sanitize(text(rawCaption, "Caption", LIMITS.caption));
   const row = await env.DB.prepare("UPDATE photos SET caption = ? WHERE id = ? RETURNING id, photo_key, caption, width, height").bind(caption, id).first();
   if (!row) throw new UserError("That photo no longer exists.", 404);
   return json(row);
@@ -295,3 +338,4 @@ async function saveOrder(request, env) {
   await env.DB.batch(ids.map((id, i) => env.DB.prepare(`UPDATE ${table} SET sort = ? WHERE id = ?`).bind(i + 1, id)));
   return json({ ok: true });
 }
+
