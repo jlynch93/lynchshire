@@ -19,7 +19,9 @@ const IMAGE_TYPES = { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "p
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const SESSION_COOKIE = "ls_session";
 const SESSION_DAYS = 30;
-const MEDIA_KEY = /^(photos|members)\/[0-9a-f-]{36}\.(jpg|webp|png)$/;
+const MEDIA_KEY = /^(photos|members)\\/[0-9a-f-]{36}\\.(jpg|webp|png)$/;
++// Content Security Policy to mitigate XSS and data injection attacks
++const CSP_HEADER = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'";
 
 export default {
   async fetch(request, env) {
@@ -30,7 +32,12 @@ export default {
       if (path.startsWith("/media/") && request.method === "GET") return serveMedia(env, path.slice(7));
       if (path.startsWith("/api/admin/")) return await handleAdmin(request, env, path.slice(11));
       if (path.startsWith("/api/")) return json({ error: "Not found." }, 404);
-      return env.ASSETS.fetch(request);
+-      return env.ASSETS.fetch(request);
++      // Serve static assets with security headers
++      const assetResp = await env.ASSETS.fetch(request);
++      const newHeaders = new Headers(assetResp.headers);
++      newHeaders.set("content-security-policy", CSP_HEADER);
++      return new Response(assetResp.body, { ...assetResp, headers: newHeaders });
     } catch (err) {
       if (err instanceof UserError) return json({ error: err.message }, err.status);
       console.error(err);
@@ -49,7 +56,7 @@ class UserError extends Error {
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "content-security-policy": CSP_HEADER, ...headers },
   });
 }
 
@@ -77,6 +84,7 @@ async function serveMedia(env, key) {
   headers.set("etag", obj.httpEtag);
   // Keys are random and never reused, so the file at a key never changes.
   headers.set("cache-control", "public, max-age=31536000, immutable");
++  headers.set("content-security-policy", CSP_HEADER);
   return new Response(obj.body, { headers });
 }
 
@@ -93,6 +101,13 @@ async function handleAdmin(request, env, route) {
   if (!signedIn) throw new UserError("Please sign in again — your session has ended.", 401);
   // Every change must come from the admin page's own scripts (blocks cross-site form posts).
   if (method !== "GET" && request.headers.get("x-lynchshire-admin") !== "1") throw new UserError("Request refused.", 403);
++
++  // Enforce same-origin for admin routes to mitigate CSRF
++  const origin = request.headers.get("origin");
++  const host = request.headers.get("host");
++  if (origin && !origin.includes(host)) {
++    throw new UserError("Invalid origin.", 403);
++  }
 
   const parts = route.split("/"); // e.g. ["members", "3", "photo"]
   const id = parts[1] ? Number(parts[1]) : null;
